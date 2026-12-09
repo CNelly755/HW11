@@ -1,3 +1,31 @@
+# HW11 — Weekly Schedule Planner
+
+## What the project does
+
+This browser-based planner lets you add tasks to a day of the week with a time, view each day's tasks in time order, and delete tasks when they are done. Tasks are saved in your browser with local storage. The current app does not yet import syllabi or automatically schedule assignments and exams.
+
+## Install and run locally
+
+Requirements: Git and Python 3. The planner has no third-party dependencies; Python's built-in web server is used to serve the page.
+
+1. Clone the repository and enter its directory:
+
+   ```sh
+   git clone https://github.com/CNelly755/HW11.git
+   cd HW11
+   ```
+
+2. The app's HTML is currently in `main.py`. Copy it to an HTML filename so the browser treats it as a web page, then start the local server:
+
+   ```sh
+   cp main.py index.html
+   python3 -m http.server 8000
+   ```
+
+3. Open <http://localhost:8000> in your browser. Add a task by choosing a day, entering a time and task description, then selecting **Add**. Select **X** beside a task to delete it.
+
+4. Stop the server with `Ctrl+C` in the terminal when finished. Your tasks remain in that browser's local storage.
+
 ## Part 1: Our Project
 
 ### What program will we build?
