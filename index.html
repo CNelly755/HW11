@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crunch — Study Planner</title>
+  <meta name="description" content="Paste your syllabi, get a day-by-day study plan that works backward from your deadlines and warns you about crunch weeks.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">C</div>
+      <div>
+        <h1>Crunch</h1>
+        <p class="tag">Study plans that work backward from your deadlines</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="plan" role="tab">Plan <span id="warnBadge" class="badge" hidden></span></button>
+      <button class="tab" data-tab="import" role="tab">Import syllabus</button>
+      <button class="tab" data-tab="classes" role="tab">Classes</button>
+      <button class="tab" data-tab="calendar" role="tab">Calendar</button>
+      <button class="tab" data-tab="settings" role="tab">Settings</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- PLAN -->
+    <section id="tab-plan" class="panel active">
+      <div id="emptyPlan" class="empty" hidden>
+        <h2>Nothing to plan yet</h2>
+        <p>Paste a syllabus and Crunch will pull out the due dates, then build your study schedule.</p>
+        <div class="row center">
+          <button class="btn primary" data-goto="import">Import a syllabus</button>
+          <button class="btn" id="loadDemoBtn">Load demo classes</button>
+        </div>
+      </div>
+      <div id="planBody">
+        <div id="missedBanner" class="banner info" hidden></div>
+        <div id="warnings"></div>
+        <div class="grid2">
+          <div class="card" id="todayCard"></div>
+          <div class="card">
+            <h3>Week by week</h3>
+            <p class="muted small">Planned study time vs. the time you said you have.</p>
+            <div id="weekBars"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row between">
+            <h3>Upcoming days</h3>
+            <label class="small muted">Show
+              <select id="daysToShow"><option>7</option><option selected>14</option><option>28</option></select> days
+            </label>
+          </div>
+          <div id="dayList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- IMPORT -->
+    <section id="tab-import" class="panel">
+      <div class="card">
+        <h2>Import a syllabus</h2>
+        <p class="muted">Paste the schedule part of your syllabus — messy is fine. Crunch looks for dates like <code>Oct 3</code>, <code>9/14</code>, <code>Mon 9/14</code>, <code>2026-10-03</code>, <code>3rd October</code>, and <code>Week 9</code> (if you give the first day of class).</p>
+        <div class="form-grid">
+          <label>Class
+            <select id="impClass"></select>
+          </label>
+          <label id="impNewWrap">New class name
+            <input id="impNewName" placeholder="e.g. BIO 201">
+          </label>
+          <label>First day of class <span class="muted small">(optional, for "Week N")</span>
+            <input type="date" id="impTermStart">
+          </label>
+        </div>
+        <textarea id="impText" rows="12" placeholder="Paste syllabus text here…"></textarea>
+        <div class="row">
+          <button class="btn primary" id="parseBtn">Find dates</button>
+          <span class="muted small">Try a sample:</span>
+          <button class="btn small" data-sample="bio">Biology syllabus</button>
+          <button class="btn small" data-sample="hist">History syllabus</button>
+        </div>
+      </div>
+      <div class="card" id="previewCard" hidden>
+        <div class="row between">
+          <h3 id="previewTitle">Dates found</h3>
+          <div class="row">
+            <button class="btn small" id="selAll">Select all</button>
+            <button class="btn small" id="selNone">Select none</button>
+          </div>
+        </div>
+        <p class="muted small">Check the ones that are real deadlines, fix anything that looks off, and set roughly how many hours each one needs. <span class="est-key">≈ = estimated from "Week N"</span></p>
+        <div class="table-wrap">
+          <table class="preview">
+            <thead><tr><th></th><th>Due</th><th>What</th><th>Type</th><th>Hours</th><th class="hide-sm">Found in</th></tr></thead>
+            <tbody id="previewBody"></tbody>
+          </table>
+        </div>
+        <div class="row">
+          <button class="btn primary" id="addParsedBtn">Add selected to my plan</button>
+          <span id="addParsedNote" class="muted small"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLASSES -->
+    <section id="tab-classes" class="panel">
+      <div class="card">
+        <h3>Add something by hand</h3>
+        <form id="itemForm" class="form-grid">
+          <label>Class <select id="fClass" required></select></label>
+          <label id="fNewWrap">New class name <input id="fNewName" placeholder="e.g. MATH 150"></label>
+          <label>What <input id="fTitle" required placeholder="e.g. Problem set 4"></label>
+          <label>Type <select id="fType"></select></label>
+          <label>Due <input type="date" id="fDue" required></label>
+          <label>Hours of work <input type="number" id="fHours" min="0.5" step="0.5" value="3"></label>
+          <div class="form-end"><button class="btn primary" type="submit">Add</button></div>
+        </form>
+      </div>
+      <div id="classList"></div>
+    </section>
+
+    <!-- CALENDAR -->
+    <section id="tab-calendar" class="panel">
+      <div class="card">
+        <div class="row between">
+          <button class="btn small" id="calPrev" aria-label="Previous month">←</button>
+          <h3 id="calTitle"></h3>
+          <button class="btn small" id="calNext" aria-label="Next month">→</button>
+        </div>
+        <div class="cal-head"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+        <div id="calGrid" class="cal-grid"></div>
+        <div class="row legend" id="calLegend"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tab-settings" class="panel">
+      <div class="card">
+        <h3>How much can you study each day?</h3>
+        <p class="muted small">The plan never puts more than this on a day. Be honest — it's what makes the warnings useful.</p>
+        <div id="hoursGrid" class="hours-grid"></div>
+      </div>
+      <div class="card">
+        <h3>Google Calendar</h3>
+        <p class="muted small">Download your plan as an <code>.ics</code> file, then in Google Calendar go to <b>Settings → Import &amp; export → Import</b> and pick the file. Study sessions are placed back-to-back starting at:</p>
+        <div class="row">
+          <input type="time" id="startTime" value="18:00">
+          <button class="btn primary" id="icsBtn">Download .ics</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Your data</h3>
+        <p class="muted small">Everything is saved in this browser automatically. Use a backup file to move it to another computer.</p>
+        <div class="row">
+          <button class="btn" id="backupBtn">Download backup</button>
+          <label class="btn">Restore backup<input type="file" id="restoreInput" accept=".json" hidden></label>
+          <button class="btn" id="demoBtn2">Load demo classes</button>
+          <button class="btn danger" id="resetBtn">Erase everything</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot muted small">Crunch · built for our class project · data stays in your browser</footer>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="planner.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

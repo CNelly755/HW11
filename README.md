@@ -2,11 +2,28 @@
 
 ## What the project does
 
-This browser-based planner lets you add tasks to a day of the week with a time, view each day's tasks in time order, and delete tasks when they are done. Tasks are saved in your browser with local storage. The current app does not yet import syllabi or automatically schedule assignments and exams.
+**Crunch** is a browser-based study planner. You paste in your syllabi, and it finds every due date and builds a day-by-day study schedule that works backward from your deadlines. It also warns you about crunch weeks before they happen.
+
+- **Syllabus import.** Pulls due dates out of messy syllabus text (`Oct 3`, `Sept. 14`, `9/14`, `Mon 9/14`, `2026-10-03`, `3rd October`, `Week 9`) and guesses whether each one is an exam, quiz, paper, project, lab or homework. A preview lets you fix anything before adding it.
+- **Backward scheduling.** Work is spread over the emptiest days before each deadline, and only moves earlier when a busy week is coming.
+- **Warnings.** Flags crunch weeks, overloaded weeks, overdue items and impossible workloads (with how many hours short you are).
+- **Missed sessions.** Unchecked sessions are noticed the next time you open the app and spread over the coming days. There's also a "Can't study today" button.
+- **Calendar view** and **Google Calendar export** (`.ics`).
+- **Saves automatically** in your browser (local storage), with backup and restore.
+
+### Files
+| File | What it does |
+|---|---|
+| `index.html` | Page layout |
+| `style.css` | Styling |
+| `planner.js` | The logic: syllabus parser, scheduler, crunch detection, .ics export |
+| `app.js` | Connects the logic to the page (buttons, tabs, saving) |
+| `main.py` | Our first prototype (a simple weekly task list, written as HTML) |
+| `PRESENTATION.md` | Notes for our class demo |
 
 ## Install and run locally
 
-Requirements: Git and Python 3. The planner has no third-party dependencies; Python's built-in web server is used to serve the page.
+Requirements: Git and Python 3 (optional). There are no third-party dependencies.
 
 1. Clone the repository and enter its directory:
 
@@ -15,16 +32,21 @@ Requirements: Git and Python 3. The planner has no third-party dependencies; Pyt
    cd HW11
    ```
 
-2. The app's HTML is currently in `main.py`. Copy it to an HTML filename so the browser treats it as a web page, then start the local server:
+2. Either double-click `index.html`, or start Python's built-in web server:
 
    ```sh
-   cp main.py index.html
    python3 -m http.server 8000
    ```
 
-3. Open <http://localhost:8000> in your browser. Add a task by choosing a day, entering a time and task description, then selecting **Add**. Select **X** beside a task to delete it.
+   and open <http://localhost:8000>.
 
-4. Stop the server with `Ctrl+C` in the terminal when finished. Your tasks remain in that browser's local storage.
+3. Go to **Import syllabus**, paste a syllabus (or click a sample), select **Find dates**, then **Add selected to my plan**. The **Plan** tab shows your schedule.
+
+4. Stop the server with `Ctrl+C` when finished. Your data stays in that browser.
+
+## Live site (GitHub Pages)
+
+In the repo, go to **Settings → Pages**, set **Source: Deploy from a branch**, **Branch: main**, folder **/ (root)**, and save. After a minute the site is live at <https://cnelly755.github.io/HW11/>.
 
 ## Part 1: Our Project
 
