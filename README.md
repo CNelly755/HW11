@@ -2,7 +2,7 @@
 
 ## What the project does
 
-**Crunch** is a browser-based study planner. You paste in your syllabi, and it finds every due date and builds a day-by-day study schedule that works backward from your deadlines. It also warns you about crunch weeks before they happen.
+**The Big Planner** is a browser-based study planner. You paste in your syllabi, and it finds every due date and builds a day-by-day study schedule that works backward from your deadlines. It also warns you about crunch weeks before they happen.
 
 - **Syllabus import.** Pulls due dates out of messy syllabus text (`Oct 3`, `Sept. 14`, `9/14`, `Mon 9/14`, `2026-10-03`, `3rd October`, `Week 9`) and guesses whether each one is an exam, quiz, paper, project, lab or homework. A preview lets you fix anything before adding it.
 - **Backward scheduling.** Work is spread over the emptiest days before each deadline, and only moves earlier when a busy week is coming.

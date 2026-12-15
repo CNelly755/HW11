@@ -1,8 +1,8 @@
-# Presentation notes — Crunch Study Planner
+# Presentation notes — The Big Planner
 
 ## 1. Explanation of the app (about 1 minute)
 - **Problem:** Most students have 4–5 classes, each with its own syllabus. It's easy to miss that three big things are due the same week until it's too late.
-- **What Crunch does:** You paste in your syllabi. It finds every due date, figures out what kind of work each one is, and builds a day-by-day study plan that works **backward** from each deadline.
+- **What The Big Planner does:** You paste in your syllabi. It finds every due date, figures out what kind of work each one is, and builds a day-by-day study plan that works **backward** from each deadline.
 - **What makes it more than a to-do list:**
   - It spreads work out instead of cramming the night before.
   - It spots **crunch weeks** ahead of time and moves work earlier.
