@@ -2,24 +2,37 @@
 
 ## What the project does
 
-**The Big Planner** is a browser-based study planner. You paste in your syllabi, and it finds every due date and builds a day-by-day study schedule that works backward from your deadlines. It also warns you about crunch weeks before they happen.
+**Live site:** https://cnelly755.github.io/HW11/
 
+**The Big Planner** is a browser-based planner for your whole life, not just school. You paste in your syllabi and add your work shifts, practices and appointments. It finds every due date and builds a day-by-day study schedule that works backward from your deadlines and fits around your events. It also warns you about crunch weeks before they happen.
+
+### Features
 - **Syllabus import.** Pulls due dates out of messy syllabus text (`Oct 3`, `Sept. 14`, `9/14`, `Mon 9/14`, `2026-10-03`, `3rd October`, `Week 9`) and guesses whether each one is an exam, quiz, paper, project, lab or homework. A preview lets you fix anything before adding it.
-- **Backward scheduling.** Work is spread over the emptiest days before each deadline, and only moves earlier when a busy week is coming.
+- **Grade weights.** Reads the grading section of a syllabus (`Midterm 20% · Final 30%`), shows what each deadline is worth, and stars the big ones as high priority.
+- **Categories and events.** Organize everything into categories (class, work, sports, club, personal). Add **deadlines** (things you prepare for) and **events** (things at a set time, like a work shift, practice, game or appointment). Events can **repeat weekly**, last all day, or need prep hours (like a job interview).
+- **Events change your study time.** If a 5–9pm shift takes half of your study window, you get half your study hours that day. An all-day event means no studying.
+- **Backward scheduling.** Work is spread over the emptiest days before each deadline, and only moves earlier when a busy week is coming. High-priority items start earlier.
+- **Today's timeline.** An hour-by-hour view of today with study sessions fitted into the gaps between your events.
+- **What if…?** Check what picking up an extra shift or going to an event would do to your plan before you say yes.
+- **Focus timer.** A Pomodoro-style timer (25 min, 50 min or the whole session) that checks off the hours automatically when you finish.
+- **Stats.** Study streak, hours this week, planned vs. done for the last 14 days, hours by category, and the next 4 weeks of study vs. event time.
 - **Warnings.** Flags crunch weeks, overloaded weeks, overdue items and impossible workloads (with how many hours short you are).
 - **Missed sessions.** Unchecked sessions are noticed the next time you open the app and spread over the coming days. There's also a "Can't study today" button.
-- **Calendar view** and **Google Calendar export** (`.ics`).
+- **Google Calendar import and export** (`.ics`). Import events from Google Calendar, and export study sessions at real times that fit around them.
+- **Calendar view** with study sessions, events, deadlines and crunch weeks.
+- **Two themes** (cyberpunk and light), **installable as an app**, and **works offline**.
 - **Saves automatically** in your browser (local storage), with backup and restore.
 
 ### Files
 | File | What it does |
 |---|---|
 | `index.html` | Page layout |
-| `style.css` | Styling |
-| `planner.js` | The logic: syllabus parser, scheduler, crunch detection, .ics export |
-| `app.js` | Connects the logic to the page (buttons, tabs, saving) |
+| `style.css` | Styling (cyberpunk theme + light theme) |
+| `planner.js` | The logic: syllabus and grade-weight parser, events, scheduler, crunch detection, timeline, .ics import/export |
+| `app.js` | Connects the logic to the page (buttons, tabs, focus timer, stats, saving) |
+| `manifest.json`, `sw.js`, `icon*` | Let the site be installed as an app and work offline |
 | `main.py` | Our first prototype (a simple weekly task list, written as HTML) |
-| `PRESENTATION.md` | Notes for our class demo |
+| `PRESENTATION.md` | Script for our 10-minute class presentation |
 
 ## Install and run locally
 
