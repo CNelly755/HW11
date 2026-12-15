@@ -5,7 +5,7 @@
   const $ = s => document.querySelector(s);
   const $$ = s => [...document.querySelectorAll(s)];
   const KEY = 'crunch-study-planner-v1';
-  const COLORS = ['#3b4cca', '#d9480f', '#2b8a3e', '#ae3ec9', '#0c8599', '#e67700', '#c2255c', '#5c940d'];
+  const COLORS = ['#00e5ff', '#ff2a6d', '#f5ee30', '#b967ff', '#05ffa1', '#ff8c1a', '#4d7cff', '#ff5ce1'];
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const uid = () => Math.random().toString(36).slice(2, 10);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -122,7 +122,7 @@
       const capPct = Math.min(100, (w.capacity / maxH) * 100);
       return `<div class="wk ${w.level}" title="${w.due.length} due this week">
         <span>${fmtDate(w.start, { month: 'short', day: 'numeric' })}${w.level === 'bad' ? ' <span class="flag">!</span>' : ''}</span>
-        <div class="bar" style="background:linear-gradient(90deg,#efece4 ${capPct}%,#fbfaf7 ${capPct}%)"><span style="width:${pct}%"></span></div>
+        <div class="bar" style="background:linear-gradient(90deg,var(--track) ${capPct}%,var(--track-off) ${capPct}%)"><span style="width:${pct}%"></span></div>
         <span class="n">${w.planned}/${w.capacity}h</span></div>`;
     }).join('') || '<p class="muted small">No weeks to show.</p>';
 
