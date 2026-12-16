@@ -20,14 +20,14 @@
 - **Missed sessions.** Unchecked sessions are noticed the next time you open the app and spread over the coming days. There's also a "Can't study today" button.
 - **Google Calendar import and export** (`.ics`). Import events from Google Calendar, and export study sessions at real times that fit around them.
 - **Calendar view** with study sessions, events, deadlines and crunch weeks.
-- **Two themes** (cyberpunk and light), **installable as an app**, and **works offline**.
+- **Light and dark mode**, **installable as an app**, and **works offline**.
 - **Saves automatically** in your browser (local storage), with backup and restore.
 
 ### Files
 | File | What it does |
 |---|---|
 | `index.html` | Page layout |
-| `style.css` | Styling (cyberpunk theme + light theme) |
+| `style.css` | Styling (light and dark mode) |
 | `planner.js` | The logic: syllabus and grade-weight parser, events, scheduler, crunch detection, timeline, .ics import/export |
 | `app.js` | Connects the logic to the page (buttons, tabs, focus timer, stats, saving) |
 | `manifest.json`, `sw.js`, `icon*` | Let the site be installed as an app and work offline |

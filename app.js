@@ -5,7 +5,8 @@
   const $ = s => document.querySelector(s);
   const $$ = s => [...document.querySelectorAll(s)];
   const KEY = 'crunch-study-planner-v1'; // kept the same so saved data carries over
-  const COLORS = ['#00e5ff', '#ff2a6d', '#f5ee30', '#b967ff', '#05ffa1', '#ff8c1a', '#4d7cff', '#ff5ce1'];
+  const COLORS = ['#4f46e5', '#e11d48', '#d97706', '#7c3aed', '#059669', '#0284c7', '#ea580c', '#db2777'];
+  const OLD_COLORS = ['#00e5ff', '#ff2a6d', '#f5ee30', '#b967ff', '#05ffa1', '#ff8c1a', '#4d7cff', '#ff5ce1', '#3b4cca', '#d9480f', '#2b8a3e', '#ae3ec9', '#0c8599', '#e67700', '#c2255c', '#5c940d'];
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const KINDS = {
     class: { label: 'Class', icon: '📚' }, work: { label: 'Work', icon: '💼' }, sports: { label: 'Sports', icon: '🏀' },
@@ -16,7 +17,7 @@
 
   const blank = () => ({
     classes: [], items: [], events: [], log: [], history: {}, focusCount: 0,
-    settings: { hours: [2, 3, 3, 3, 3, 1, 2], skip: {}, window: { start: '15:00', end: '22:00' }, theme: 'cyber' },
+    settings: { hours: [2, 3, 3, 3, 3, 1, 2], skip: {}, window: { start: '15:00', end: '22:00' }, theme: 'light' },
     lastPlan: null, notice: null
   });
 
@@ -27,7 +28,8 @@
     s = Object.assign(b, s, { settings: Object.assign(b.settings, s.settings || {}) });
     s.events = s.events || []; s.history = s.history || {};
     s.settings.window = s.settings.window || { start: '15:00', end: '22:00' };
-    s.classes.forEach(c => { c.kind = c.kind || 'class'; });
+    s.classes.forEach((c, i) => { c.kind = c.kind || 'class'; if (OLD_COLORS.includes(c.color)) c.color = COLORS[i % COLORS.length]; });
+    if (s.settings.theme === 'cyber') s.settings.theme = 'light'; // the old neon theme is gone
     return s;
   }
   function load() {
@@ -75,12 +77,12 @@
 
   // ---------- Theme ----------
   function applyTheme() {
-    const light = S.settings.theme === 'light';
-    document.documentElement.dataset.theme = light ? 'light' : 'cyber';
-    $('#themeBtn').textContent = light ? '🌙 Dark' : '☀ Light';
-    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = light ? '#1d1b26' : '#07070d';
+    const light = S.settings.theme !== 'dark';
+    document.documentElement.dataset.theme = light ? 'light' : 'dark';
+    $('#themeBtn').textContent = light ? '🌙 Dark mode' : '☀ Light mode';
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = light ? '#ffffff' : '#111318';
   }
-  const toggleTheme = () => { S.settings.theme = S.settings.theme === 'light' ? 'cyber' : 'light'; applyTheme(); save(); };
+  const toggleTheme = () => { S.settings.theme = S.settings.theme === 'dark' ? 'light' : 'dark'; applyTheme(); save(); };
   $('#themeBtn').onclick = toggleTheme;
   $('#themeBtn2').onclick = toggleTheme;
   applyTheme();
