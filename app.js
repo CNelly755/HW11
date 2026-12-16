@@ -77,7 +77,7 @@
   function applyTheme() {
     const light = S.settings.theme === 'light';
     document.documentElement.dataset.theme = light ? 'light' : 'cyber';
-    $('#themeBtn').textContent = light ? '⚡ Cyber' : '☀ Light';
+    $('#themeBtn').textContent = light ? '🌙 Dark' : '☀ Light';
     const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = light ? '#1d1b26' : '#07070d';
   }
   const toggleTheme = () => { S.settings.theme = S.settings.theme === 'light' ? 'cyber' : 'light'; applyTheme(); save(); };
