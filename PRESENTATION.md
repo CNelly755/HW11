@@ -50,7 +50,7 @@ Narrate each step out loud: say what you're clicking and why it matters.
 3. On **Plan**, a **crunch week warning** appears that wasn't there before: *"With both classes in, it noticed four things due in the same week, and it already moved work earlier."* Point at the red bar in **Week by week**.
 
 **c) Events — your whole life, not just school (1 min)**
-1. **Categories** tab → **Event**. Make a new category, "Part-time job" (kind: Work). Title "Work shift", pick a weekday, 5pm–9pm, and click the **Fr** button so it **repeats every Friday**. Click **Add event**.
+1. **Add & edit** tab → **Event**. Under *Class or activity*, pick **+ New…** and call it "Part-time job". Title "Work shift", pick a weekday, 5pm–9pm, and click the **Fr** button so it **repeats every Friday**. Click **Add event**.
 2. Say: *"Events aren't things you study for. They take time away. My study window is 3–10pm, and a 5–9 shift eats more than half of it, so Fridays now get about 1 hour of studying instead of 3. Watch the plan move work off Fridays."*
 3. Optional: add "Job interview" as a one-time event with **2 prep hours** and say: *"Some events need prep, so it schedules that too."*
 4. Optional: **Import → Google Calendar** with your `.ics` file: *"Or you can just bring in your whole Google Calendar."*
@@ -67,11 +67,10 @@ Narrate each step out loud: say what you're clicking and why it matters.
 **f) Missed a day? (15 sec)**
 Click **"Can't study today"**: *"Life happens. It rebuilds the plan around it. And if you just don't check things off, the next time you open it, it tells you what you missed and spreads it out."*
 
-**g) Calendar, stats, export, light mode (45 sec)**
+**g) Calendar, export, light mode (45 sec)**
 1. **Calendar** tab: color-coded study sessions, events, deadlines, and the crunch week shaded red.
-2. **Stats** tab: streak, hours this week, planned vs. done, time per category. (A brand-new plan has little history. If you're short on time, you can do the whole demo from **Settings → Load demo** instead. It loads 2 classes, a job, basketball, personal events and 2 weeks of study history, but it replaces whatever is there.)
-3. **Settings → Download .ics**: *"Exports to Google Calendar with real times that fit around your events."*
-4. Click **☀ Light mode** in the corner: *"There's also a light mode if you prefer it."* Mention that it can be **installed like an app** and works **offline**.
+2. **Settings → Download .ics**: *"Exports to Google Calendar with real times that fit around your events."*
+3. Click **☀ Light mode** in the corner: *"There's also a light mode if you prefer it."* Mention that it can be **installed like an app** and works **offline**.
 
 ## 4. What was challenging, and how we fixed it (about 2 minutes)
 Pick 4–5 of these. Each one is a problem, then how you solved it.
@@ -95,4 +94,4 @@ Pick 4–5 of these. Each one is a problem, then how you solved it.
 - **"Why not Python?"** Browsers only run JavaScript natively. Using JavaScript let us host it free on GitHub Pages with no server.
 - **"Where's the data stored?"** In your browser's local storage. Nothing is sent anywhere. There's a backup button to move it to another computer.
 - **"How does it decide how many hours something takes?"** Each type has a default (exam 8h, quiz 2h, homework 3h, final 12h), and you can change any of them.
-- **"What if it gets a date wrong?"** You can fix it in the preview before adding it, and you can edit or delete anything later on the Categories tab.
+- **"What if it gets a date wrong?"** You can fix it in the preview before adding it, and you can edit or delete anything later on the Add & edit tab.
