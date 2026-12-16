@@ -1,30 +1,35 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="cyber">
 <head>
   <meta charset="utf-8">
   <meta name="theme-color" content="#07070d">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The Big Planner — Study Planner</title>
-  <meta name="description" content="Paste your syllabi, get a day-by-day study plan that works backward from your deadlines and warns you about crunch weeks.">
+  <meta name="description" content="Paste your syllabi, add your work shifts, practices and events, and get a day-by-day study plan that works backward from your deadlines.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <header class="top">
     <div class="brand">
       <div class="logo" aria-hidden="true">B</div>
-      <div>
+      <div class="grow">
         <h1>The Big Planner</h1>
-        <p class="tag">Study plans that work backward from your deadlines</p>
+        <p class="tag">Study plans that work backward from your deadlines — and around your life</p>
       </div>
+      <button class="theme-btn" id="themeBtn" title="Switch theme">☀ Light</button>
     </div>
     <nav class="tabs" role="tablist">
       <button class="tab active" data-tab="plan" role="tab">Plan <span id="warnBadge" class="badge" hidden></span></button>
-      <button class="tab" data-tab="import" role="tab">Import syllabus</button>
-      <button class="tab" data-tab="classes" role="tab">Classes</button>
+      <button class="tab" data-tab="import" role="tab">Import</button>
+      <button class="tab" data-tab="classes" role="tab">Categories</button>
       <button class="tab" data-tab="calendar" role="tab">Calendar</button>
+      <button class="tab" data-tab="stats" role="tab">Stats</button>
       <button class="tab" data-tab="settings" role="tab">Settings</button>
     </nav>
   </header>
@@ -34,10 +39,11 @@
     <section id="tab-plan" class="panel active">
       <div id="emptyPlan" class="empty" hidden>
         <h2>Nothing to plan yet</h2>
-        <p>Paste a syllabus and The Big Planner will pull out the due dates, then build your study schedule.</p>
+        <p>Paste a syllabus, add your work shifts and practices, and The Big Planner builds your study schedule around them.</p>
         <div class="row center">
           <button class="btn primary" data-goto="import">Import a syllabus</button>
-          <button class="btn" id="loadDemoBtn">Load demo classes</button>
+          <button class="btn" data-goto="classes">Add an event</button>
+          <button class="btn" id="loadDemoBtn">Load demo</button>
         </div>
       </div>
       <div id="planBody">
@@ -46,9 +52,33 @@
         <div class="grid2">
           <div class="card" id="todayCard"></div>
           <div class="card">
+            <div class="row between">
+              <h3>Today's timeline</h3>
+              <span class="muted small" id="windowNote"></span>
+            </div>
+            <div id="timeline" class="timeline"></div>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="card">
             <h3>Week by week</h3>
-            <p class="muted small">Planned study time vs. the time you said you have.</p>
+            <p class="muted small">Planned study time vs. the time you actually have after events.</p>
             <div id="weekBars"></div>
+          </div>
+          <div class="card" id="whatIfCard">
+            <h3>What if…?</h3>
+            <p class="muted small">Thinking about picking up a shift or going to something? Check what it does to your plan before you say yes.</p>
+            <div class="form-grid tight">
+              <label>What <input id="wiTitle" value="Extra work shift"></label>
+              <label>Day <input type="date" id="wiDate"></label>
+              <label>From <input type="time" id="wiStart" value="17:00"></label>
+              <label>To <input type="time" id="wiEnd" value="21:00"></label>
+            </div>
+            <div class="row" style="margin-top:10px">
+              <label class="check"><input type="checkbox" id="wiAllDay"> All day</label>
+              <button class="btn primary small" id="wiBtn">What would happen?</button>
+            </div>
+            <div id="wiResult"></div>
           </div>
         </div>
         <div class="card">
@@ -67,7 +97,7 @@
     <section id="tab-import" class="panel">
       <div class="card">
         <h2>Import a syllabus</h2>
-        <p class="muted">Paste the schedule part of your syllabus — messy is fine. The Big Planner looks for dates like <code>Oct 3</code>, <code>9/14</code>, <code>Mon 9/14</code>, <code>2026-10-03</code>, <code>3rd October</code>, and <code>Week 9</code> (if you give the first day of class).</p>
+        <p class="muted">Paste your syllabus — messy is fine. The Big Planner looks for dates like <code>Oct 3</code>, <code>9/14</code>, <code>Mon 9/14</code>, <code>2026-10-03</code>, <code>3rd October</code>, and <code>Week 9</code> (if you give the first day of class). It also reads the grading section (<code>Midterm 20%</code>) to see what's worth the most.</p>
         <div class="form-grid">
           <label>Class
             <select id="impClass"></select>
@@ -95,32 +125,67 @@
             <button class="btn small" id="selNone">Select none</button>
           </div>
         </div>
-        <p class="muted small">Check the ones that are real deadlines, fix anything that looks off, and set roughly how many hours each one needs. <span class="est-key">≈ = estimated from "Week N"</span></p>
+        <p class="muted small">Check the real deadlines, fix anything that looks off, and set roughly how many hours each needs. <span class="est-key">≈ = estimated from "Week N"</span> · ★ = high priority (worth a lot of your grade)</p>
         <div class="table-wrap">
           <table class="preview">
-            <thead><tr><th></th><th>Due</th><th>What</th><th>Type</th><th>Hours</th><th class="hide-sm">Found in</th></tr></thead>
+            <thead><tr><th></th><th>Due</th><th>What</th><th>Type</th><th>Hours</th><th>Worth</th><th class="hide-sm">Found in</th></tr></thead>
             <tbody id="previewBody"></tbody>
           </table>
         </div>
         <div class="row">
           <button class="btn primary" id="addParsedBtn">Add selected to my plan</button>
-          <span id="addParsedNote" class="muted small"></span>
         </div>
+      </div>
+
+      <div class="card">
+        <h2>Import from Google Calendar</h2>
+        <p class="muted">Bring in your work shifts, practices and appointments so your study plan works around them. In Google Calendar: <b>Settings → Import &amp; export → Export</b>, unzip the download, then choose the <code>.ics</code> file here. Repeating weekly events come in as repeating events.</p>
+        <div class="form-grid">
+          <label>Calendar file (.ics) <input type="file" id="icsFile" accept=".ics,text/calendar"></label>
+          <label>Put them in category <select id="icsCat"></select></label>
+          <label id="icsNewWrap">New category name <input id="icsNewName" value="Google Calendar"></label>
+        </div>
+        <div id="icsPreview"></div>
       </div>
     </section>
 
-    <!-- CLASSES -->
+    <!-- CATEGORIES -->
     <section id="tab-classes" class="panel">
       <div class="card">
-        <h3>Add something by hand</h3>
+        <div class="row between">
+          <h3>Add something</h3>
+          <div class="seg" role="tablist">
+            <button class="seg-btn active" data-mode="deadline">Deadline</button>
+            <button class="seg-btn" data-mode="event">Event</button>
+          </div>
+        </div>
+        <p class="muted small" id="modeHelp">A <b>deadline</b> is something you need to prepare for — a test, a paper, an application. The planner schedules prep time before it.</p>
         <form id="itemForm" class="form-grid">
-          <label>Class <select id="fClass" required></select></label>
-          <label id="fNewWrap">New class name <input id="fNewName" placeholder="e.g. MATH 150"></label>
+          <label>Category <select id="fClass" required></select></label>
+          <label class="newcat">New category name <input id="fNewName" placeholder="e.g. MATH 150 or Basketball"></label>
+          <label class="newcat">Kind <select id="fNewKind"></select></label>
           <label>What <input id="fTitle" required placeholder="e.g. Problem set 4"></label>
-          <label>Type <select id="fType"></select></label>
-          <label>Due <input type="date" id="fDue" required></label>
-          <label>Hours of work <input type="number" id="fHours" min="0.5" step="0.5" value="3"></label>
-          <div class="form-end"><button class="btn primary" type="submit">Add</button></div>
+          <label class="m-deadline">Type <select id="fType"></select></label>
+          <label class="m-deadline">Due <input type="date" id="fDue"></label>
+          <label class="m-deadline">Hours of work <input type="number" id="fHours" min="0.5" step="0.5" value="3"></label>
+          <label class="m-event">Date <input type="date" id="eDate"></label>
+          <label class="m-event">From <input type="time" id="eStart" value="17:00"></label>
+          <label class="m-event">To <input type="time" id="eEnd" value="21:00"></label>
+          <label class="m-event">Prep hours <span class="muted small">(optional)</span> <input type="number" id="ePrep" min="0" step="0.5" value="0"></label>
+          <div class="m-event wide">
+            <div class="row">
+              <label class="check"><input type="checkbox" id="eAllDay"> All day (no studying that day)</label>
+            </div>
+            <div class="repeat-row">
+              <span class="muted small">Repeats every:</span>
+              <span id="eDays" class="daypick"></span>
+              <label class="check small">until <input type="date" id="eUntil"></label>
+            </div>
+          </div>
+          <div class="wide row between">
+            <label class="check"><input type="checkbox" id="fHigh"> ★ High priority</label>
+            <button class="btn primary" type="submit" id="addBtn">Add deadline</button>
+          </div>
         </form>
       </div>
       <div id="classList"></div>
@@ -140,6 +205,29 @@
       </div>
     </section>
 
+    <!-- STATS -->
+    <section id="tab-stats" class="panel">
+      <div id="statTiles" class="tiles"></div>
+      <div class="grid2">
+        <div class="card">
+          <h3>Last 14 days: planned vs. done</h3>
+          <p class="muted small">How much the plan asked for each day, and how much you actually checked off.</p>
+          <div id="pvdChart" class="pvd"></div>
+          <div class="row legend"><span><span class="sw planned"></span>Planned</span><span><span class="sw done"></span>Done</span></div>
+        </div>
+        <div class="card">
+          <h3>Study time by category</h3>
+          <p class="muted small">All the hours you've logged, and how much is still left to do.</p>
+          <div id="catChart"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Next 4 weeks at a glance</h3>
+        <p class="muted small">Study hours planned vs. hours already taken by events (work, practice, appointments).</p>
+        <div id="loadChart"></div>
+      </div>
+    </section>
+
     <!-- SETTINGS -->
     <section id="tab-settings" class="panel">
       <div class="card">
@@ -148,11 +236,24 @@
         <div id="hoursGrid" class="hours-grid"></div>
       </div>
       <div class="card">
-        <h3>Google Calendar</h3>
-        <p class="muted small">Download your plan as an <code>.ics</code> file, then in Google Calendar go to <b>Settings → Import &amp; export → Import</b> and pick the file. Study sessions are placed back-to-back starting at:</p>
+        <h3>When do you usually study?</h3>
+        <p class="muted small">Your study window. Events inside this window (like a 5–9pm shift) cut that day's study time, and the timeline fits study sessions into the gaps.</p>
         <div class="row">
-          <input type="time" id="startTime" value="18:00">
-          <button class="btn primary" id="icsBtn">Download .ics</button>
+          <label class="check">From <input type="time" id="winStart"></label>
+          <label class="check">to <input type="time" id="winEnd"></label>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Google Calendar</h3>
+        <p class="muted small">Download your study plan as an <code>.ics</code> file, then in Google Calendar go to <b>Settings → Import &amp; export → Import</b>. Study sessions get real times that fit around your events.</p>
+        <button class="btn primary" id="icsBtn">Download .ics</button>
+      </div>
+      <div class="card">
+        <h3>Look &amp; install</h3>
+        <p class="muted small">Switch themes any time with the button in the top corner. You can also install The Big Planner like an app: in Chrome or Edge use the install icon in the address bar; on a phone use <b>Share → Add to Home Screen</b>.</p>
+        <div class="row">
+          <button class="btn" id="themeBtn2">Switch theme</button>
+          <button class="btn" id="installBtn" hidden>Install app</button>
         </div>
       </div>
       <div class="card">
@@ -161,17 +262,38 @@
         <div class="row">
           <button class="btn" id="backupBtn">Download backup</button>
           <label class="btn">Restore backup<input type="file" id="restoreInput" accept=".json" hidden></label>
-          <button class="btn" id="demoBtn2">Load demo classes</button>
+          <button class="btn" id="demoBtn2">Load demo</button>
           <button class="btn danger" id="resetBtn">Erase everything</button>
         </div>
       </div>
     </section>
   </main>
 
+  <!-- Focus timer -->
+  <div id="focus" class="focus" hidden>
+    <div class="focus-box">
+      <div class="muted small" id="focusCat"></div>
+      <h2 id="focusTitle"></h2>
+      <div class="focus-time" id="focusTime">25:00</div>
+      <div class="focus-bar"><span id="focusBar"></span></div>
+      <div class="row center" id="focusLengths">
+        <button class="btn small" data-len="25">25 min</button>
+        <button class="btn small" data-len="50">50 min</button>
+        <button class="btn small" data-len="full">Whole session</button>
+      </div>
+      <div class="row center">
+        <button class="btn primary" id="focusGo">Start</button>
+        <button class="btn" id="focusFinish">Finish &amp; log</button>
+        <button class="btn danger" id="focusCancel">Cancel</button>
+      </div>
+      <p class="muted small" id="focusNote">Phone away. Time you focus gets checked off automatically.</p>
+    </div>
+  </div>
+
   <footer class="foot muted small">The Big Planner · built for our class project · data stays in your browser</footer>
   <div id="toast" class="toast" hidden></div>
 
-  <script src="planner.js"></script>
-  <script src="app.js"></script>
+  <script src="planner.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

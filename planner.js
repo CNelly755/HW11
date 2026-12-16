@@ -33,12 +33,13 @@
     quiz:         { label: 'Quiz',         hours: 2,  lead: 4,  perDay: 2, major: false },
     lab:          { label: 'Lab',          hours: 2,  lead: 3,  perDay: 2, major: false },
     reading:      { label: 'Reading',      hours: 1,  lead: 2,  perDay: 2, major: false },
+    event:        { label: 'Event prep',   hours: 2,  lead: 5,  perDay: 2, major: false },
     other:        { label: 'Other',        hours: 1,  lead: 3,  perDay: 2, major: false }
   };
 
   // Order matters: the first rule that matches wins.
   const RULES = [
-    { re: /\bfinal\s+(exam|test)\b|\bfinal\b(?!\s*(paper|project|essay|report|draft|presentation))/i, type: 'exam', hours: 12 },
+    { re: /\bfinal\s+(exam|test)\b|^(?!.*\b(papers?|projects?|essays?|reports?|drafts?|presentations?)\b).*\bfinals?\b/i, type: 'exam', hours: 12 },
     { re: /\bmid-?terms?\b|\bexams?\b|\btests?\b/i, type: 'exam' },
     { re: /\bquiz(zes)?\b/i, type: 'quiz' },
     { re: /\blab\s+reports?\b/i, type: 'lab', hours: 3 },
@@ -188,104 +189,220 @@
     return results.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
   }
 
+
+  // ---------- Grade weights ("Midterm 20% · Final 30%") ----------
+  const WEIGHT_KEYS = [
+    ['final', /\bfinals?\b/i], ['midterm', /\bmid-?terms?\b/i], ['exam', /\bexams?\b|\btests?\b/i],
+    ['quiz', /\bquiz(zes)?\b/i], ['lab', /\blabs?\b/i], ['project', /\bprojects?\b/i],
+    ['presentation', /\bpresentations?\b/i], ['assignment', /\bhomework\b|\bhw\b|\bassignments?\b|\bproblem sets?\b|\bpsets?\b|\bresponses?\b/i],
+    ['paper', /\bpapers?\b|\bessays?\b|\bwriting\b/i]
+  ];
+  function parseWeights(text) {
+    const out = {};
+    const re = /([A-Za-z][A-Za-z \t/&-]{1,40}?)\s*(?:\((\d{1,2})\))?\s*[:\-–—]?\s*(\d{1,3})\s*%/g;
+    let m;
+    while ((m = re.exec(String(text)))) {
+      const pct = +m[3];
+      if (pct <= 0 || pct > 100) continue;
+      const kw = WEIGHT_KEYS.find(([, r]) => r.test(m[1]));
+      if (kw && !out[kw[0]]) out[kw[0]] = { pct, count: m[2] ? +m[2] : null };
+    }
+    return out;
+  }
+  function weightKey(item) {
+    if (/\bfinal\b/i.test(item.title) && item.type === 'exam') return 'final';
+    if (/\bmid-?term\b/i.test(item.title)) return 'midterm';
+    return item.type;
+  }
+  // Adds .weight (% of the grade) to parsed items and marks heavy ones as high priority.
+  function applyWeights(items, weights) {
+    if (!weights || !Object.keys(weights).length) return items;
+    const keyOf = it => { let k = weightKey(it); if (!weights[k] && (k === 'final' || k === 'midterm')) k = 'exam'; return k; };
+    const counts = {};
+    items.forEach(it => { const k = keyOf(it); counts[k] = (counts[k] || 0) + 1; });
+    items.forEach(it => {
+      const k = keyOf(it), w = weights[k];
+      if (!w || it.type === 'other' || it.type === 'reading') return;
+      it.weight = round(w.pct / (w.count || counts[k] || 1));
+      if (it.weight >= 15) it.priority = 'high';
+    });
+    return items;
+  }
+
+  // ---------- Time helpers ----------
+  const toMin = t => { const [h, m] = String(t || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+  const fromMin = m => pad(Math.floor(m / 60) % 24) + ':' + pad(Math.round(m % 60));
+  const fmtTime = m => { m = Math.round(m); let h = Math.floor(m / 60) % 24; const mm = pad(m % 60); const ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + (mm === '00' ? '' : ':' + mm) + ap; };
+  const DOW_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  // ---------- Events (work shifts, practice, games, appointments…) ----------
+  /* event = { id, classId, title, date, start:'HH:MM', end:'HH:MM', allDay, repeat:{days:[0-6], until}, prep, done } */
+  function expandEvents(events, from, to) {
+    const out = [];
+    (events || []).forEach(ev => {
+      const days = ev.repeat && ev.repeat.days && ev.repeat.days.length ? ev.repeat.days : null;
+      if (!days) {
+        if (ev.date >= from && ev.date <= to) out.push(occ(ev, ev.date));
+        return;
+      }
+      const a = ev.date > from ? ev.date : from;
+      const b = ev.repeat.until && ev.repeat.until < to ? ev.repeat.until : to;
+      for (let k = a; k <= b; k = addDays(k, 1)) {
+        if (days.includes(fromKey(k).getDay()) && !(ev.skip || []).includes(k)) out.push(occ(ev, k));
+      }
+    });
+    return out.sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : (x.allDay ? -1 : toMin(x.start) - toMin(y.start))));
+  }
+  function occ(ev, date) {
+    return { id: ev.id + '@' + date, eventId: ev.id, date, title: ev.title, classId: ev.classId, allDay: !!ev.allDay,
+      start: ev.allDay ? '00:00' : ev.start, end: ev.allDay ? '23:59' : ev.end, repeating: !!(ev.repeat && ev.repeat.days && ev.repeat.days.length) };
+  }
+  function describeRepeat(ev) {
+    if (!ev.repeat || !ev.repeat.days || !ev.repeat.days.length) return '';
+    const d = [...ev.repeat.days].sort();
+    const txt = d.length === 7 ? 'Every day' : d.join() === '1,2,3,4,5' ? 'Weekdays' : 'Every ' + d.map(x => DOW_SHORT[x]).join(', ');
+    return txt + (ev.repeat.until ? ' until ' + nice(ev.repeat.until) : '');
+  }
+  function busyIntervals(occs) {
+    const iv = occs.filter(o => !o.allDay).map(o => [toMin(o.start), Math.max(toMin(o.start) + 15, toMin(o.end))]).sort((a, b) => a[0] - b[0]);
+    const merged = [];
+    iv.forEach(i => { const l = merged[merged.length - 1]; if (l && i[0] <= l[1]) l[1] = Math.max(l[1], i[1]); else merged.push([...i]); });
+    return merged;
+  }
+
+  /* How much study time a day really has.
+     Events eat into your study window: if half of your usual study window (e.g. 3pm–10pm) is taken by a
+     work shift, you get half your study hours that day. An all-day event (trip, tournament) means 0. */
+  function dayCapacity(state, k, occsForDay) {
+    const st = state.settings;
+    const base = (st.skip && st.skip[k]) ? 0 : Number(st.hours[fromKey(k).getDay()]) || 0;
+    const occs = occsForDay || expandEvents(state.events, k, k);
+    if (occs.some(o => o.allDay)) return { base, cap: 0, busy: 0, reason: 'all-day event' };
+    const win = st.window || { start: '15:00', end: '22:00' };
+    const ws = toMin(win.start), we = Math.max(toMin(win.end), ws + 60);
+    let busy = 0;
+    busyIntervals(occs).forEach(([a, b]) => { busy += Math.max(0, Math.min(b, we) - Math.max(a, ws)); });
+    const freeMin = we - ws - busy;
+    let cap = base * (freeMin / (we - ws));
+    cap = Math.min(cap, freeMin / 60);
+    cap = Math.floor(cap * 2) / 2;
+    return { base, cap: Math.max(0, cap), busy: round(busy / 60), reason: busy ? 'events' : '' };
+  }
+
+  // Everything that needs study/prep time: deadlines + events that have prep hours.
+  function tasksOf(state) {
+    const log = state.log || [];
+    const doneFor = id => round(log.filter(l => l.itemId === id).reduce((s, l) => s + l.hours, 0));
+    const cat = id => (state.classes || []).find(c => c.id === id) || {};
+    const tasks = (state.items || []).map(i => Object.assign({}, i, { doneHours: doneFor(i.id) }));
+    (state.events || []).forEach(e => {
+      if (e.prep > 0 && !(e.repeat && e.repeat.days && e.repeat.days.length)) {
+        tasks.push({ id: 'ev:' + e.id, eventId: e.id, classId: e.classId, title: e.title, type: 'event', due: e.date,
+          hours: +e.prep, doneHours: doneFor('ev:' + e.id), done: !!e.done, priority: e.priority, fromEvent: true });
+      }
+    });
+    tasks.forEach(t => { t.high = t.priority === 'high' || cat(t.classId).priority === 'high'; });
+    return tasks;
+  }
+
   // ---------- Scheduler ----------
-  /* state = { classes:[{id,name,color}], items:[{id,classId,title,type,due,hours,doneHours,done}],
-               settings:{ hours:[sun..sat], skip:{dateKey:true} }, log:[{itemId,date,hours}] } */
+  /* state = { classes:[{id,name,color,kind,priority}], items:[{id,classId,title,type,due,hours,done,priority}],
+               events:[…], settings:{hours:[sun..sat], skip:{}, window:{start,end}}, log:[{itemId,date,hours}] } */
   function buildPlan(state, today, opts) {
     today = today || todayKey();
     opts = opts || {};
     const horizon = opts.horizon || 120;
     const settings = state.settings;
     const log = state.log || [];
-    const loggedOn = (k, itemId) => log.filter(l => l.date === k && (itemId == null || l.itemId === itemId)).reduce((s, l) => s + l.hours, 0);
+    const loggedOn = k => log.filter(l => l.date === k).reduce((s, l) => s + l.hours, 0);
+    const last = addDays(today, horizon);
+    const occs = expandEvents(state.events, today, last);
+    const occByDay = {};
+    occs.forEach(o => (occByDay[o.date] = occByDay[o.date] || []).push(o));
 
+    const info = {};
+    const infoOf = k => (info[k] = info[k] || dayCapacity(state, k, occByDay[k] || []));
     const cap = {};
-    const baseOf = k => ((settings.skip && settings.skip[k]) ? 0 : Number(settings.hours[fromKey(k).getDay()]) || 0);
     const capOf = k => {
-      if (!(k in cap)) {
-        let h = (settings.skip && settings.skip[k]) ? 0 : Number(settings.hours[fromKey(k).getDay()]) || 0;
-        if (k === today) h -= loggedOn(k);
-        cap[k] = Math.max(0, h);
-      }
+      if (!(k in cap)) cap[k] = Math.max(0, infoOf(k).cap - (k === today ? loggedOn(k) : 0));
       return cap[k];
     };
-    const sessions = {};      // dateKey -> {itemId: hours}
+    const sessions = {};
     const warnings = [];
     const shortfall = {};
+    const tasks = tasksOf(state);
+    const classOf = id => (state.classes || []).find(c => c.id === id) || { name: '?' };
+    const active = tasks.filter(i => !i.done);
 
-    const classOf = id => state.classes.find(c => c.id === id) || { name: '?' };
-    const active = state.items.filter(i => !i.done);
-
-    // Overdue things can't be planned — flag them.
-    active.filter(i => i.due < today && (i.hours - (i.doneHours || 0)) > 0).forEach(i =>
+    active.filter(i => !i.fromEvent && i.due < today && (i.hours - i.doneHours) > 0).forEach(i =>
       warnings.push({ level: 'bad', kind: 'overdue', itemId: i.id, text: `"${i.title}" (${classOf(i.classId).name}) was due ${nice(i.due)} and isn't marked done.` }));
 
-    // Earliest deadline first: the item due soonest gets first pick of study time.
+    // Earliest deadline first (high priority counts as 2 days sooner), so the most urgent work gets first pick.
+    const sortDue = t => (t.item.high ? addDays(t.item.due, -2) : t.item.due);
     const todo = active
-      .filter(i => i.due >= today && i.due <= addDays(today, horizon))
-      .map(i => ({ item: i, need: Math.max(0, round(i.hours - (i.doneHours || 0))) }))
+      .filter(i => i.due >= today && i.due <= last)
+      .map(i => ({ item: i, need: Math.max(0, round(i.hours - i.doneHours)) }))
       .filter(x => x.need > 0)
-      .sort((a, b) => (a.item.due < b.item.due ? -1 : a.item.due > b.item.due ? 1 : a.need - b.need)); // same day: finish the smaller task first
+      .sort((a, b) => (sortDue(a) < sortDue(b) ? -1 : sortDue(a) > sortDue(b) ? 1 : a.need - b.need));
 
     for (const t of todo) {
       const it = t.item;
       const ty = TYPES[it.type] || TYPES.other;
-      const end = it.due > today ? addDays(it.due, -1) : today; // finish the day before it's due
-      const lead = Math.max(ty.lead, Math.ceil(t.need / ty.perDay) + 1);
+      const end = it.due > today ? addDays(it.due, -1) : today;
+      let lead = Math.max(ty.lead, Math.ceil(t.need / ty.perDay) + 1);
+      if (it.high) lead = Math.ceil(lead * 1.5);
       let start = addDays(end, -(lead - 1));
       if (start < today) start = today;
       const alloc = {};
-      // Pick study days. Inside the item's normal window, the emptiest day wins (this spreads work out
-      // instead of cramming). Days before the window are allowed too, but with a penalty per day early,
-      // so work only moves earlier when the window is getting full (= a crunch is coming).
-      const place = (perDay, allowEarly) => {
+      // Spread work: inside the item's window the emptiest day wins; days before the window are allowed with a
+      // small penalty per day, so work only moves earlier when the window is getting full (= a crunch is coming).
+      const place = perDay => {
         const days = [];
         for (let k = today; k <= end; k = addDays(k, 1)) days.push(k);
         while (t.need > 0.001) {
-          const chunk = t.need >= 1 ? 1 : 0.5;
+          const chunk = t.need >= 1 ? 1 : t.need >= 0.5 ? 0.5 : t.need;
           let best = null, bestScore = -Infinity;
           for (const k of days) {
             const early = k < start ? diffDays(k, start) : 0;
-            if (early && !allowEarly) continue;
             const room = Math.min(capOf(k), perDay - (alloc[k] || 0));
             if (room < chunk - 1e-9) continue;
-            const base = baseOf(k) || 1;
+            const base = infoOf(k).base || 1;
             const score = capOf(k) / base - 0.06 * early - (alloc[k] ? 0.15 : 0);
             if (score > bestScore + 1e-9) { best = k; bestScore = score; }
           }
           if (!best) break;
-          alloc[best] = (alloc[best] || 0) + chunk;
-          cap[best] = capOf(best) - chunk;
+          alloc[best] = round((alloc[best] || 0) + chunk);
+          cap[best] = round(capOf(best) - chunk);
           t.need = round(t.need - chunk);
         }
       };
-      place(ty.perDay, true);            // 1) normal: spread, moving earlier only if needed
-      if (t.need > 0) place(24, true);   // 2) last resort: longer sessions
-      for (const k in alloc) { (sessions[k] = sessions[k] || {})[it.id] = alloc[k]; }
+      place(ty.perDay);
+      if (t.need > 0) place(24); // last resort: longer sessions
+      for (const k in alloc) (sessions[k] = sessions[k] || {})[it.id] = alloc[k];
       if (t.need > 0) {
         shortfall[it.id] = t.need;
         warnings.push({ level: 'bad', kind: 'impossible', itemId: it.id,
-          text: `Not enough time for "${it.title}" (${classOf(it.classId).name}): ${fmtH(t.need)} short before ${nice(it.due)}. Add study hours, start earlier, or lower the estimate.` });
+          text: `Not enough time for "${it.title}" (${classOf(it.classId).name}): ${fmtH(t.need)} short before ${nice(it.due)}. Add study hours, move an event, or lower the estimate.` });
       }
     }
 
     // ---- Week-by-week load + crunch detection ----
     const weeks = [];
-    const firstWeek = weekStart(today);
+    const full = [];
     const lastDue = active.reduce((m, i) => (i.due > m ? i.due : m), today);
-    const lastWeek = weekStart(lastDue < addDays(today, 28) ? addDays(today, 28) : lastDue);
-    for (let w = firstWeek; w <= lastWeek && weeks.length < 30; w = addDays(w, 7)) {
-      let planned = 0, capacity = 0;
+    const lastWeek = weekStart(lastDue < addDays(today, 28) ? addDays(today, 28) : (lastDue > last ? last : lastDue));
+    for (let w = weekStart(today); w <= lastWeek && weeks.length < 30; w = addDays(w, 7)) {
+      let planned = 0, capacity = 0, eventHours = 0;
       for (let i = 0; i < 7; i++) {
         const k = addDays(w, i);
         if (k < today) continue;
-        const base = (settings.skip && settings.skip[k]) ? 0 : Number(settings.hours[fromKey(k).getDay()]) || 0;
-        capacity += k === today ? Math.max(0, base - loggedOn(k)) : base;
+        capacity += Math.max(0, infoOf(k).cap - (k === today ? loggedOn(k) : 0));
+        eventHours += infoOf(k).busy;
         if (sessions[k]) for (const id in sessions[k]) planned += sessions[k][id];
       }
-      const due = active.filter(i => weekStart(i.due) === w);
+      const due = active.filter(i => weekStart(i.due) === w && !i.fromEvent);
       const majors = due.filter(i => (TYPES[i.type] || TYPES.other).major);
-      const wk = { start: w, planned: round(planned), capacity: round(capacity), due, majors, level: 'ok' };
+      const wk = { start: w, planned: round(planned), capacity: round(capacity), eventHours: round(eventHours), due, majors, level: 'ok' };
       const pct = capacity ? planned / capacity : (planned ? 1 : 0);
       const crunch = majors.length >= 3 || (majors.length >= 2 && due.length >= 4) || due.length >= 6;
       if (crunch || pct >= 0.9) wk.level = 'bad'; else if (majors.length >= 2 || pct >= 0.7) wk.level = 'warn';
@@ -295,13 +412,47 @@
         warnings.push({ level: 'warn', kind: 'crunch', week: w,
           text: `Crunch week ${ahead === 0 ? '(this week)' : ahead === 1 ? '(next week)' : `in ${ahead} weeks`} — week of ${nice(w)}: ${due.length} things due, including ${majors.map(m => `"${m.title}"`).join(', ')}. Work for these has been moved earlier.` });
       } else if (pct >= 0.9 && planned > 0 && capacity >= 6) {
-        warnings.push({ level: 'warn', kind: 'overloaded', week: w,
-          text: `Week of ${nice(w)} is ${Math.round(pct * 100)}% full (${fmtH(planned)} of ${fmtH(capacity)} available).` });
+        full.push({ w, pct, planned, capacity, eventHours });
       }
+    }
+    if (full.length === 1) {
+      const f = full[0];
+      warnings.push({ level: 'warn', kind: 'overloaded', week: f.w,
+        text: `Week of ${nice(f.w)} is ${Math.round(f.pct * 100)}% full (${fmtH(f.planned)} of ${fmtH(f.capacity)} available${f.eventHours ? `, after ${fmtH(f.eventHours)} of events` : ''}).` });
+    } else if (full.length > 1) {
+      warnings.push({ level: 'warn', kind: 'overloaded', week: full.map(f => f.w).join(),
+        text: `${full.length} weeks are almost completely full: ${full.map(f => `week of ${nice(f.w)} (${Math.round(f.pct * 100)}%)`).join(', ')}. Any surprise could push work late.` });
     }
     const order = { bad: 0, warn: 1 };
     warnings.sort((a, b) => order[a.level] - order[b.level]);
-    return { today, sessions, warnings, weeks, shortfall };
+    const capacity = {};
+    for (const k in info) capacity[k] = info[k];
+    return { today, sessions, warnings, weeks, shortfall, tasks, occByDay, capacity: info };
+  }
+
+  /* Give study sessions real clock times, fitted into the gaps between events.
+     Returns [{start, end, itemId}] in minutes after midnight. */
+  function timeSlots(state, k, daySessions, occsForDay, fromMinute) {
+    const win = (state.settings && state.settings.window) || { start: '15:00', end: '22:00' };
+    const busy = busyIntervals(occsForDay || expandEvents(state.events, k, k));
+    let t = Math.max(toMin(win.start), fromMinute || 0);
+    const out = [];
+    const ids = Object.keys(daySessions || {});
+    ids.forEach((id, n) => {
+      let left = daySessions[id] * 60;
+      while (left > 0.5) {
+        const hit = busy.find(([a, b]) => t >= a && t < b);
+        if (hit) { t = hit[1]; continue; }
+        const next = busy.find(([a]) => a > t);
+        const room = next ? next[0] - t : Infinity;
+        const len = Math.min(left, room);
+        if (len < 15 && next) { t = next[1]; continue; }
+        out.push({ start: t, end: t + len, itemId: id });
+        left -= len; t += len;
+      }
+      if (n < ids.length - 1) t += 10; // short break between subjects
+    });
+    return out;
   }
 
   // Sessions that were planned for past days but never checked off.
@@ -320,30 +471,26 @@
   }
 
   // ---------- Google Calendar export (.ics) ----------
-  function toICS(state, plan, startTime) {
-    const [sh, sm] = (startTime || '18:00').split(':').map(Number);
+  function toICS(state, plan) {
     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-    const esc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+    const esc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
     const fold = l => { const out = []; while (l.length > 74) { out.push(l.slice(0, 74)); l = ' ' + l.slice(74); } out.push(l); return out.join('\r\n'); };
-    const dt = (k, mins) => { const d = fromKey(k); d.setHours(0, mins, 0, 0); return toKey(d).replace(/-/g, '') + 'T' + pad(d.getHours()) + pad(d.getMinutes()) + '00'; };
-    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Study Planner//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Study Plan'];
-    const item = id => state.items.find(i => i.id === id);
-    const cls = id => state.classes.find(c => c.id === id) || { name: '' };
+    const dt = (k, mins) => { const d = fromKey(k); d.setHours(0, Math.round(mins), 0, 0); return toKey(d).replace(/-/g, '') + 'T' + pad(d.getHours()) + pad(d.getMinutes()) + '00'; };
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//The Big Planner//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Study Plan'];
+    const task = id => plan.tasks.find(i => i.id === id);
+    const cls = id => (state.classes || []).find(c => c.id === id) || { name: '' };
     let n = 0;
     Object.keys(plan.sessions).sort().forEach(k => {
-      let mins = sh * 60 + sm;
-      for (const id in plan.sessions[k]) {
-        const it = item(id); if (!it) continue;
-        const h = plan.sessions[k][id];
-        L.push('BEGIN:VEVENT', 'UID:study-' + k + '-' + id + '-' + (n++) + '@studyplanner', 'DTSTAMP:' + stamp,
-          'DTSTART:' + dt(k, mins), 'DTEND:' + dt(k, mins + h * 60),
+      timeSlots(state, k, plan.sessions[k], plan.occByDay[k] || []).forEach(s => {
+        const it = task(s.itemId); if (!it) return;
+        L.push('BEGIN:VEVENT', 'UID:study-' + k + '-' + it.id + '-' + (n++) + '@bigplanner', 'DTSTAMP:' + stamp,
+          'DTSTART:' + dt(k, s.start), 'DTEND:' + dt(k, s.end),
           fold('SUMMARY:' + esc(`Study: ${cls(it.classId).name} – ${it.title}`)),
-          fold('DESCRIPTION:' + esc(`${fmtH(h)} toward "${it.title}" (due ${nice(it.due)})`)), 'END:VEVENT');
-        mins += h * 60;
-      }
+          fold('DESCRIPTION:' + esc(`${fmtH(round((s.end - s.start) / 60))} toward "${it.title}" (due ${nice(it.due)})`)), 'END:VEVENT');
+      });
     });
-    state.items.filter(i => !i.done && i.due >= plan.today).forEach(it => {
-      L.push('BEGIN:VEVENT', 'UID:due-' + it.id + '@studyplanner', 'DTSTAMP:' + stamp,
+    plan.tasks.filter(i => !i.done && !i.fromEvent && i.due >= plan.today).forEach(it => {
+      L.push('BEGIN:VEVENT', 'UID:due-' + it.id + '@bigplanner', 'DTSTAMP:' + stamp,
         'DTSTART;VALUE=DATE:' + it.due.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + addDays(it.due, 1).replace(/-/g, ''),
         fold('SUMMARY:' + esc(`DUE: ${cls(it.classId).name} – ${it.title}`)), 'END:VEVENT');
     });
@@ -351,10 +498,61 @@
     return L.join('\r\n') + '\r\n';
   }
 
+  // ---------- Google Calendar import (.ics) ----------
+  const ICS_DAYS = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+  function parseICS(text, opts) {
+    opts = opts || {};
+    const from = opts.from || todayKey(), to = opts.to || addDays(from, 120);
+    const lines = String(text).replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
+    const out = [];
+    let cur = null;
+    const unesc = s => s.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim();
+    const parseDT = (params, v) => {
+      if (/VALUE=DATE(?!-)/i.test(params) || /^\d{8}$/.test(v)) return { date: v.slice(0, 4) + '-' + v.slice(4, 6) + '-' + v.slice(6, 8), allDay: true };
+      const m = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)?(Z)?$/.exec(v);
+      if (!m) return null;
+      let d = m[7] ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])) : new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+      return { date: toKey(d), time: pad(d.getHours()) + ':' + pad(d.getMinutes()), allDay: false };
+    };
+    for (const line of lines) {
+      if (line === 'BEGIN:VEVENT') { cur = {}; continue; }
+      if (line === 'END:VEVENT') {
+        if (cur && cur.start) {
+          const ev = { title: cur.summary || 'Event', date: cur.start.date, allDay: cur.start.allDay,
+            start: cur.start.allDay ? '' : cur.start.time, end: cur.start.allDay ? '' : (cur.end && cur.end.time) || cur.start.time };
+          if (!ev.allDay && cur.end && cur.end.date !== cur.start.date) ev.end = '23:59';
+          if (cur.rrule) {
+            const r = {}; cur.rrule.split(';').forEach(p => { const [a, b] = p.split('='); r[a] = b; });
+            if (r.FREQ === 'WEEKLY' || r.FREQ === 'DAILY') {
+              const days = r.FREQ === 'DAILY' ? [0, 1, 2, 3, 4, 5, 6]
+                : (r.BYDAY ? r.BYDAY.split(',').map(x => ICS_DAYS[x.slice(-2)]).filter(x => x != null) : [fromKey(ev.date).getDay()]);
+              ev.repeat = { days, until: r.UNTIL ? r.UNTIL.slice(0, 4) + '-' + r.UNTIL.slice(4, 6) + '-' + r.UNTIL.slice(6, 8) : '' };
+            }
+          }
+          const keep = ev.repeat ? (!ev.repeat.until || ev.repeat.until >= from) && ev.date <= to : ev.date >= from && ev.date <= to;
+          if (keep && !cur.cancelled) out.push(ev);
+        }
+        cur = null; continue;
+      }
+      if (!cur) continue;
+      const i = line.indexOf(':'); if (i < 0) continue;
+      const head = line.slice(0, i), val = line.slice(i + 1);
+      const name = head.split(';')[0].toUpperCase();
+      if (name === 'SUMMARY') cur.summary = unesc(val);
+      else if (name === 'DTSTART') cur.start = parseDT(head, val.trim());
+      else if (name === 'DTEND') cur.end = parseDT(head, val.trim());
+      else if (name === 'RRULE') cur.rrule = val.trim();
+      else if (name === 'STATUS' && /CANCELLED/i.test(val)) cur.cancelled = true;
+    }
+    return out.sort((a, b) => (a.date < b.date ? -1 : 1));
+  }
+
   function round(x) { return Math.round(x * 100) / 100; }
   function fmtH(h) { h = round(h); return (h === 1 ? '1 hr' : h + ' hrs'); }
 
-  const api = { toKey, fromKey, addDays, diffDays, weekStart, todayKey, TYPES, classify, findDates, parseSyllabus, buildPlan, findMissed, toICS, fmtH, round };
+  const api = { toKey, fromKey, addDays, diffDays, weekStart, todayKey, nice, TYPES, classify, findDates, parseSyllabus,
+    parseWeights, applyWeights, toMin, fromMin, fmtTime, expandEvents, describeRepeat, dayCapacity, tasksOf,
+    buildPlan, timeSlots, findMissed, toICS, parseICS, fmtH, round, DOW_SHORT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Planner = api;
 })(this);
