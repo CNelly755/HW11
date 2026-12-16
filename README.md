@@ -20,7 +20,7 @@
 - **Missed sessions.** Unchecked sessions are noticed the next time you open the app and spread over the coming days. There's also a "Can't study today" button.
 - **Google Calendar import and export** (`.ics`). Import events from Google Calendar, and export study sessions at real times that fit around them.
 - **Calendar view** with study sessions, events, deadlines and crunch weeks.
-- **Light and dark mode**, **installable as an app**, and **works offline**.
+- **Dark mode** (default) **and light mode**, **installable as an app**, and **works offline**.
 - **Saves automatically** in your browser (local storage), with backup and restore.
 
 ### Files

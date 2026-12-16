@@ -17,7 +17,7 @@
 
   const blank = () => ({
     classes: [], items: [], events: [], log: [], history: {}, focusCount: 0,
-    settings: { hours: [2, 3, 3, 3, 3, 1, 2], skip: {}, window: { start: '15:00', end: '22:00' }, theme: 'light' },
+    settings: { hours: [2, 3, 3, 3, 3, 1, 2], skip: {}, window: { start: '15:00', end: '22:00' }, theme: 'dark', themeV: 2 },
     lastPlan: null, notice: null
   });
 
@@ -29,7 +29,7 @@
     s.events = s.events || []; s.history = s.history || {};
     s.settings.window = s.settings.window || { start: '15:00', end: '22:00' };
     s.classes.forEach((c, i) => { c.kind = c.kind || 'class'; if (OLD_COLORS.includes(c.color)) c.color = COLORS[i % COLORS.length]; });
-    if (s.settings.theme === 'cyber') s.settings.theme = 'light'; // the old neon theme is gone
+    if (!s.settings.themeV) { s.settings.theme = 'dark'; s.settings.themeV = 2; } // dark mode is the new default
     return s;
   }
   function load() {
