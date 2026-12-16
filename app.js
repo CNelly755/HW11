@@ -8,10 +8,6 @@
   const COLORS = ['#4f46e5', '#e11d48', '#d97706', '#7c3aed', '#059669', '#0284c7', '#ea580c', '#db2777'];
   const OLD_COLORS = ['#00e5ff', '#ff2a6d', '#f5ee30', '#b967ff', '#05ffa1', '#ff8c1a', '#4d7cff', '#ff5ce1', '#3b4cca', '#d9480f', '#2b8a3e', '#ae3ec9', '#0c8599', '#e67700', '#c2255c', '#5c940d'];
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const KINDS = {
-    class: { label: 'Class', icon: '📚' }, work: { label: 'Work', icon: '💼' }, sports: { label: 'Sports', icon: '🏀' },
-    club: { label: 'Club', icon: '🎭' }, personal: { label: 'Personal', icon: '🏠' }, other: { label: 'Other', icon: '✨' }
-  };
   const uid = () => Math.random().toString(36).slice(2, 10);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -42,7 +38,6 @@
   let plan = null;
   const cls = id => S.classes.find(c => c.id === id) || { name: '?', color: '#888', kind: 'other' };
   const task = id => (plan && plan.tasks.find(t => t.id === id)) || S.items.find(i => i.id === id);
-  const kindIcon = c => (KINDS[c.kind] || KINDS.other).icon;
   const fmtDate = (k, opts) => P.fromKey(k).toLocaleDateString(undefined, opts || { weekday: 'short', month: 'short', day: 'numeric' });
   const relDay = k => { const d = P.diffDays(today, k); return d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : d === -1 ? 'Yesterday' : d > 0 ? `in ${d} days` : `${-d} days ago`; };
   const timeRange = o => (o.allDay ? 'All day' : P.fmtTime(P.toMin(o.start)) + '–' + P.fmtTime(P.toMin(o.end)));
@@ -111,7 +106,7 @@
     save();
 
     $('#warnBadge').hidden = !plan.warnings.length; $('#warnBadge').textContent = plan.warnings.length;
-    renderPlan(); renderSelects(); renderClasses(); renderCalendar(); renderStats(); renderSettings();
+    renderPlan(); renderSelects(); renderClasses(); renderCalendar(); renderSettings();
   }
 
   // ======================= PLAN TAB =======================
@@ -189,7 +184,7 @@
     h += `<div class="tl-window" style="top:${y(P.toMin(win.start))}px;height:${y(P.toMin(win.end)) - y(P.toMin(win.start))}px"></div>`;
     timed.forEach(o => {
       const c = cls(o.classId);
-      h += `<div class="tl-block ev" style="top:${y(P.toMin(o.start))}px;height:${Math.max(18, y(P.toMin(o.end)) - y(P.toMin(o.start)) - 2)}px;--c:${c.color}"><b>${esc(o.title)}</b><span>${timeRange(o)} · ${kindIcon(c)} ${esc(c.name)}</span></div>`;
+      h += `<div class="tl-block ev" style="top:${y(P.toMin(o.start))}px;height:${Math.max(18, y(P.toMin(o.end)) - y(P.toMin(o.start)) - 2)}px;--c:${c.color}"><b>${esc(o.title)}</b><span>${timeRange(o)} · ${esc(c.name)}</span></div>`;
     });
     slots.forEach(s => {
       const it = task(s.itemId); if (!it) return; const c = cls(it.classId);
@@ -215,7 +210,7 @@
 
   function eventChip(o) {
     const c = cls(o.classId);
-    return `<span class="chip ev" style="--c:${c.color}">${kindIcon(c)} ${o.allDay ? 'All day' : P.fmtTime(P.toMin(o.start)) + '–' + P.fmtTime(P.toMin(o.end))} · ${esc(o.title)}</span>`;
+    return `<span class="chip ev" style="--c:${c.color}">${o.allDay ? 'All day' : P.fmtTime(P.toMin(o.start)) + '–' + P.fmtTime(P.toMin(o.end))} · ${esc(o.title)}</span>`;
   }
   function renderDays() {
     const n = +$('#daysToShow').value;
@@ -351,7 +346,7 @@
 
   // ======================= CATEGORY PICKERS =======================
   function renderSelects() {
-    const opts = (filter) => S.classes.filter(filter || (() => true)).map(c => `<option value="${c.id}">${kindIcon(c)} ${esc(c.name)}</option>`).join('');
+    const opts = (filter) => S.classes.filter(filter || (() => true)).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
     const set = (sel, html, fallback) => {
       const el = $(sel); const cur = el.value; el.innerHTML = html;
       // keep what the person picked; otherwise default to a real category instead of "+ New…"
@@ -359,9 +354,9 @@
     };
     const classes = S.classes.filter(c => c.kind === 'class');
     set('#impClass', opts(c => c.kind === 'class') + '<option value="__new">+ New class…</option>', classes.length ? classes[classes.length - 1].id : '__new');
-    set('#fClass', opts() + '<option value="__new">+ New category…</option>', S.classes.length ? S.classes[S.classes.length - 1].id : '__new');
+    set('#fClass', opts() + '<option value="__new">+ New…</option>', S.classes.length ? S.classes[S.classes.length - 1].id : '__new');
     const nonClass = S.classes.filter(c => c.kind !== 'class');
-    set('#icsCat', opts() + '<option value="__new">+ New category…</option>', nonClass.length ? nonClass[nonClass.length - 1].id : '__new');
+    set('#icsCat', opts() + '<option value="__new">+ New…</option>', nonClass.length ? nonClass[nonClass.length - 1].id : '__new');
     $('#impNewWrap').style.display = $('#impClass').value === '__new' ? '' : 'none';
     $('#icsNewWrap').style.display = $('#icsCat').value === '__new' ? '' : 'none';
     $$('.newcat').forEach(el => (el.style.display = $('#fClass').value === '__new' ? '' : 'none'));
@@ -373,7 +368,6 @@
   $('#fType').innerHTML = Object.keys(P.TYPES).filter(t => t !== 'event').map(t => `<option value="${t}">${P.TYPES[t].label}</option>`).join('');
   $('#fType').value = 'assignment';
   $('#fType').addEventListener('change', () => { $('#fHours').value = P.TYPES[$('#fType').value].hours; });
-  $('#fNewKind').innerHTML = Object.keys(KINDS).map(k => `<option value="${k}">${KINDS[k].icon} ${KINDS[k].label}</option>`).join('');
 
   // ======================= SYLLABUS IMPORT =======================
   let parsed = [];
@@ -395,7 +389,7 @@
       <td><input type="text" value="${esc(p.title)}" data-pi="${i}" data-f="title"></td>
       <td><select data-pi="${i}" data-f="type">${Object.keys(P.TYPES).filter(t => t !== 'event').map(t => `<option value="${t}" ${t === p.type ? 'selected' : ''}>${P.TYPES[t].label}</option>`).join('')}</select></td>
       <td><input type="number" min="0.5" step="0.5" value="${p.hours}" data-pi="${i}" data-f="hours"></td>
-      <td class="worth"><button class="starbtn ${p.priority === 'high' ? 'on' : ''}" data-pstar="${i}" title="High priority">★</button>${p.weight ? `<span>${p.weight}%</span>` : ''}</td>
+      <td class="worth"><button class="starbtn ${p.priority === 'high' ? 'on' : ''}" data-pstar="${i}" title="High priority">★</button>${p.weight ? `<span>${Math.round(p.weight * 10) / 10}%</span>` : ''}</td>
       <td class="src hide-sm" title="${esc(p.source)}">${esc(p.source)}</td></tr>`).join('') ||
       '<tr><td colspan="7" class="muted">Try pasting the part of the syllabus with the course schedule.</td></tr>';
     $('#previewCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -527,15 +521,6 @@ Assignments & due dates (submit on Canvas)
     ev({ classId: me.id, title: 'Job interview', date: P.addDays(today, 6), start: '10:00', end: '11:00', prep: 2, priority: 'high' });
     ev({ classId: me.id, title: "Sister's birthday dinner", date: P.addDays(today, 3), start: '18:00', end: '21:00' });
     S.settings.hours = [3, 3, 3, 3, 3, 2, 3];
-    // a little made-up study history from the last 12 days, so the Stats page has something to show
-    const pattern = [1.5, 2, 0, 2.5, 3, 1, 0, 2, 2.5, 1.5, 3, 2];
-    const firstItems = S.items.slice().sort((x, y) => (x.due < y.due ? -1 : 1));
-    pattern.forEach((h, i) => {
-      const d = P.addDays(today, -(12 - i));
-      S.history[d] = [2, 2.5, 2, 3, 3, 1.5, 2, 2.5, 3, 2, 3, 2.5][i];
-      if (h) S.log.push({ id: uid(), itemId: firstItems[i % 4].id, date: d, hours: h });
-    });
-    S.focusCount = 7;
     toast('Demo loaded: 2 classes, a job, a sport and personal events'); showTab('plan');
   }
   $('#loadDemoBtn').onclick = loadDemo;
@@ -596,8 +581,8 @@ Assignments & due dates (submit on Canvas)
     if (!title) { toast('Give it a name'); return; }
     let c;
     if ($('#fClass').value === '__new') {
-      const n = $('#fNewName').value.trim(); if (!n) { toast('Name the new category'); $('#fNewName').focus(); return; }
-      c = addClass(n, $('#fNewKind').value);
+      const n = $('#fNewName').value.trim(); if (!n) { toast('Give the new class or activity a name'); $('#fNewName').focus(); return; }
+      c = addClass(n, mode === 'deadline' ? 'class' : 'other');
     } else c = cls($('#fClass').value);
     const high = $('#fHigh').checked ? 'high' : '';
     if (mode === 'deadline') {
@@ -625,14 +610,13 @@ Assignments & due dates (submit on Canvas)
     $('#classList').innerHTML = S.classes.map(c => {
       const its = S.items.filter(i => i.classId === c.id).sort((a, b) => (a.due < b.due ? -1 : 1));
       const evs = S.events.filter(e => e.classId === c.id).sort((a, b) => (a.date < b.date ? -1 : 1));
-      const k = KINDS[c.kind] || KINDS.other;
-      return `<div class="card class-card"><div class="row between"><h3><span class="dot" style="background:${c.color}"></span>${esc(c.name)} <span class="pill">${k.icon} ${k.label}</span></h3>
-        <div class="row"><button class="starbtn ${c.priority === 'high' ? 'on' : ''}" data-catstar="${c.id}" title="Make everything in this category high priority">★ ${c.priority === 'high' ? 'High priority' : 'Priority'}</button>
+      return `<div class="card class-card"><div class="row between"><h3><span class="dot" style="background:${c.color}"></span>${esc(c.name)}</h3>
+        <div class="row">
         <button class="linkbtn" data-delclass="${c.id}">Delete</button></div></div>
         ${its.length ? `<div class="sub">Deadlines</div><table class="items">${its.map(i => {
           const t = task(i.id) || i; const pct = Math.min(100, ((t.doneHours || 0) / i.hours) * 100);
           return `<tr class="${i.done ? 'done' : ''}"><td><input type="checkbox" data-itemdone="${i.id}" ${i.done ? 'checked' : ''} title="Finished"></td>
-          <td><button class="starbtn ${i.priority === 'high' ? 'on' : ''}" data-itemstar="${i.id}" title="High priority">★</button> ${esc(i.title)} <span class="pill">${(P.TYPES[i.type] || P.TYPES.other).label}</span>${i.weight ? ` <span class="pill">${i.weight}% of grade</span>` : ''}</td>
+          <td><button class="starbtn ${i.priority === 'high' ? 'on' : ''}" data-itemstar="${i.id}" title="High priority">★</button> ${esc(i.title)} <span class="pill">${(P.TYPES[i.type] || P.TYPES.other).label}</span>${i.weight ? ` <span class="pill">${Math.round(i.weight * 10) / 10}% of grade</span>` : ''}</td>
           <td class="small">${fmtDate(i.due)}<div class="muted">${relDay(i.due)}</div></td>
           <td class="small"><span class="progress"><span style="width:${pct}%"></span></span> ${P.round(t.doneHours || 0)}/<input type="number" min="0.5" step="0.5" value="${i.hours}" data-itemhours="${i.id}" title="Estimated hours">h</td>
           <td><button class="linkbtn" data-delitem="${i.id}" aria-label="Delete">✕</button></td></tr>`;
@@ -643,7 +627,7 @@ Assignments & due dates (submit on Canvas)
           <td class="small">${evText(ev)}</td>
           <td><button class="linkbtn" data-delevent="${ev.id}" aria-label="Delete">✕</button></td></tr>`).join('')}</table>` : ''}
         ${!its.length && !evs.length ? '<p class="muted small">Nothing here yet.</p>' : ''}</div>`;
-    }).join('') || '<div class="card muted">No categories yet — import a syllabus or add something above.</div>';
+    }).join('') || '<div class="card muted">Nothing here yet — import a syllabus or add something above.</div>';
   }
   $('#classList').addEventListener('change', e => {
     const t = e.target;
@@ -655,8 +639,7 @@ Assignments & due dates (submit on Canvas)
     if (t.dataset.delitem) { S.items = S.items.filter(i => i.id !== t.dataset.delitem); render(); }
     if (t.dataset.delevent) { S.events = S.events.filter(i => i.id !== t.dataset.delevent); render(); toast('Event removed — plan updated'); }
     if (t.dataset.itemstar) { const it = S.items.find(i => i.id === t.dataset.itemstar); it.priority = it.priority === 'high' ? '' : 'high'; render(); }
-    if (t.dataset.catstar) { const c = cls(t.dataset.catstar); c.priority = c.priority === 'high' ? '' : 'high'; render(); toast(c.priority ? `${c.name} is now high priority` : `${c.name} back to normal priority`); }
-    if (t.dataset.delclass && confirm('Delete this category and everything in it?')) {
+    if (t.dataset.delclass && confirm(`Delete ${cls(t.dataset.delclass).name} and everything in it?`)) {
       S.items = S.items.filter(i => i.classId !== t.dataset.delclass);
       S.events = S.events.filter(i => i.classId !== t.dataset.delclass);
       S.classes = S.classes.filter(c => c.id !== t.dataset.delclass); render();
@@ -690,53 +673,6 @@ Assignments & due dates (submit on Canvas)
     $('#calGrid').innerHTML = h;
     $('#calLegend').innerHTML = S.classes.map(c => `<span><span class="dot" style="background:${c.color}"></span>${esc(c.name)}</span>`).join('') +
       '<span><span class="sw evt"></span>Event</span><span><span class="sw due"></span>Deadline</span><span><span class="sw crunch"></span>Crunch week</span>';
-  }
-
-  // ======================= STATS =======================
-  function renderStats() {
-    if (!plan || !$('#tab-stats').classList.contains('active')) return;
-    const loggedDays = new Set(S.log.filter(l => l.hours > 0).map(l => l.date));
-    let streak = 0; let k = loggedDays.has(today) ? today : P.addDays(today, -1);
-    while (loggedDays.has(k)) { streak++; k = P.addDays(k, -1); }
-    const wk = P.weekStart(today);
-    const weekH = P.round(S.log.filter(l => l.date >= wk && l.date <= today).reduce((s, l) => s + l.hours, 0));
-    const total = P.round(S.log.reduce((s, l) => s + l.hours, 0));
-    const deadlines = plan.tasks.filter(t => !t.fromEvent);
-    const doneCount = deadlines.filter(t => t.done || t.doneHours >= t.hours).length;
-    const eventsThisWeek = P.expandEvents(S.events, wk, P.addDays(wk, 6)).length;
-    const left = P.round(plan.tasks.filter(t => !t.done && t.due >= today).reduce((s, t) => s + Math.max(0, t.hours - t.doneHours), 0));
-    const tile = (n, l, cls_) => `<div class="tile ${cls_ || ''}"><div class="n">${n}</div><div class="l">${l}</div></div>`;
-    $('#statTiles').innerHTML = tile(`${streak}🔥`, 'day study streak', 'hot') + tile(weekH + 'h', 'studied this week') + tile(total + 'h', 'studied in total')
-      + tile(`${doneCount}/${deadlines.length}`, 'deadlines finished') + tile(S.focusCount || 0, 'focus sessions') + tile(left + 'h', 'of work still to do')
-      + tile(eventsThisWeek, 'events this week');
-
-    // planned vs done, last 14 days
-    const days = []; for (let i = 13; i >= 0; i--) days.push(P.addDays(today, -i));
-    const rows = days.map(d => ({ d, p: S.history[d] || 0, x: P.round(loggedOn(d)) }));
-    const max = Math.max(1, ...rows.map(r => Math.max(r.p, r.x)));
-    $('#pvdChart').innerHTML = rows.map(r => `<div class="pvd-col" title="${fmtDate(r.d)}: planned ${r.p}h, done ${r.x}h">
-      <div class="pvd-bars"><span class="planned" style="height:${(r.p / max) * 100}%"></span><span class="done" style="height:${(r.x / max) * 100}%"></span></div>
-      <div class="pvd-l">${P.fromKey(r.d).toLocaleDateString(undefined, { weekday: 'narrow' })}<br>${P.fromKey(r.d).getDate()}</div></div>`).join('');
-
-    // by category
-    const byCat = S.classes.map(c => {
-      const ids = new Set(plan.tasks.filter(t => t.classId === c.id).map(t => t.id));
-      const done = P.round(S.log.filter(l => ids.has(l.itemId)).reduce((s, l) => s + l.hours, 0));
-      const rem = P.round(plan.tasks.filter(t => t.classId === c.id && !t.done && t.due >= today).reduce((s, t) => s + Math.max(0, t.hours - t.doneHours), 0));
-      return { c, done, rem };
-    }).filter(r => r.done || r.rem);
-    const cmax = Math.max(1, ...byCat.map(r => r.done + r.rem));
-    $('#catChart').innerHTML = byCat.map(r => `<div class="hbar"><span class="hl">${kindIcon(r.c)} ${esc(r.c.name)}</span>
-      <div class="hb"><span class="hd" style="width:${(r.done / cmax) * 100}%;background:${r.c.color}"></span><span class="hr" style="width:${(r.rem / cmax) * 100}%;border-color:${r.c.color}"></span></div>
-      <span class="hn">${r.done}h done · ${r.rem}h left</span></div>`).join('') || '<p class="muted small">Check off some study sessions to see this fill in.</p>';
-
-    // next 4 weeks
-    const w4 = plan.weeks.slice(0, 4);
-    const lmax = Math.max(1, ...w4.map(w => w.planned + w.eventHours + Math.max(0, w.capacity - w.planned)));
-    $('#loadChart').innerHTML = w4.map(w => `<div class="hbar"><span class="hl">Week of ${fmtDate(w.start, { month: 'short', day: 'numeric' })}</span>
-      <div class="hb"><span class="hd st" style="width:${(w.planned / lmax) * 100}%"></span><span class="hd evb" style="width:${(w.eventHours / lmax) * 100}%"></span><span class="hr" style="width:${(Math.max(0, w.capacity - w.planned) / lmax) * 100}%"></span></div>
-      <span class="hn">${w.planned}h study · ${w.eventHours}h events · ${P.round(Math.max(0, w.capacity - w.planned))}h free</span></div>`).join('')
-      + '<div class="row legend"><span><span class="sw st"></span>Study planned</span><span><span class="sw evb"></span>Events (in study window)</span><span><span class="sw free"></span>Free study time</span></div>';
   }
 
   // ======================= SETTINGS =======================

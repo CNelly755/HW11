@@ -1,8 +1,8 @@
 /* Service worker: lets The Big Planner be installed and work offline.
    Network-first: always tries to get the newest version (so updates show up right away),
    and only uses the saved copy when you're offline. */
-const CACHE = 'big-planner-v7';
-const FILES = ['./', 'index.html', 'style.css?v=7', 'planner.js?v=7', 'app.js?v=7', 'manifest.json', 'icon.svg'];
+const CACHE = 'big-planner-v8';
+const FILES = ['./', 'index.html', 'style.css?v=8', 'planner.js?v=8', 'app.js?v=8', 'manifest.json', 'icon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))));

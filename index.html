@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <header class="top">
@@ -27,9 +27,8 @@
     <nav class="tabs" role="tablist">
       <button class="tab active" data-tab="plan" role="tab">Plan <span id="warnBadge" class="badge" hidden></span></button>
       <button class="tab" data-tab="import" role="tab">Import</button>
-      <button class="tab" data-tab="classes" role="tab">Categories</button>
+      <button class="tab" data-tab="classes" role="tab">Add &amp; edit</button>
       <button class="tab" data-tab="calendar" role="tab">Calendar</button>
-      <button class="tab" data-tab="stats" role="tab">Stats</button>
       <button class="tab" data-tab="settings" role="tab">Settings</button>
     </nav>
   </header>
@@ -142,14 +141,14 @@
         <p class="muted">Bring in your work shifts, practices and appointments so your study plan works around them. In Google Calendar: <b>Settings → Import &amp; export → Export</b>, unzip the download, then choose the <code>.ics</code> file here. Repeating weekly events come in as repeating events.</p>
         <div class="form-grid">
           <label>Calendar file (.ics) <input type="file" id="icsFile" accept=".ics,text/calendar"></label>
-          <label>Put them in category <select id="icsCat"></select></label>
-          <label id="icsNewWrap">New category name <input id="icsNewName" value="Google Calendar"></label>
+          <label>Put them under <select id="icsCat"></select></label>
+          <label id="icsNewWrap">New name <input id="icsNewName" value="Google Calendar"></label>
         </div>
         <div id="icsPreview"></div>
       </div>
     </section>
 
-    <!-- CATEGORIES -->
+    <!-- ADD & EDIT -->
     <section id="tab-classes" class="panel">
       <div class="card">
         <div class="row between">
@@ -161,9 +160,8 @@
         </div>
         <p class="muted small" id="modeHelp">A <b>deadline</b> is something you need to prepare for — a test, a paper, an application. The planner schedules prep time before it.</p>
         <form id="itemForm" class="form-grid">
-          <label>Category <select id="fClass" required></select></label>
-          <label class="newcat">New category name <input id="fNewName" placeholder="e.g. MATH 150 or Basketball"></label>
-          <label class="newcat">Kind <select id="fNewKind"></select></label>
+          <label>Class or activity <select id="fClass" required></select></label>
+          <label class="newcat">New class or activity <input id="fNewName" placeholder="e.g. MATH 150, Basketball, Work"></label>
           <label>What <input id="fTitle" required placeholder="e.g. Problem set 4"></label>
           <label class="m-deadline">Type <select id="fType"></select></label>
           <label class="m-deadline">Due <input type="date" id="fDue"></label>
@@ -202,29 +200,6 @@
         <div class="cal-head"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
         <div id="calGrid" class="cal-grid"></div>
         <div class="row legend" id="calLegend"></div>
-      </div>
-    </section>
-
-    <!-- STATS -->
-    <section id="tab-stats" class="panel">
-      <div id="statTiles" class="tiles"></div>
-      <div class="grid2">
-        <div class="card">
-          <h3>Last 14 days: planned vs. done</h3>
-          <p class="muted small">How much the plan asked for each day, and how much you actually checked off.</p>
-          <div id="pvdChart" class="pvd"></div>
-          <div class="row legend"><span><span class="sw planned"></span>Planned</span><span><span class="sw done"></span>Done</span></div>
-        </div>
-        <div class="card">
-          <h3>Study time by category</h3>
-          <p class="muted small">All the hours you've logged, and how much is still left to do.</p>
-          <div id="catChart"></div>
-        </div>
-      </div>
-      <div class="card">
-        <h3>Next 4 weeks at a glance</h3>
-        <p class="muted small">Study hours planned vs. hours already taken by events (work, practice, appointments).</p>
-        <div id="loadChart"></div>
       </div>
     </section>
 
@@ -293,7 +268,7 @@
   <footer class="foot muted small">The Big Planner · built for our class project · data stays in your browser</footer>
   <div id="toast" class="toast" hidden></div>
 
-  <script src="planner.js?v=7"></script>
-  <script src="app.js?v=7"></script>
+  <script src="planner.js?v=8"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
