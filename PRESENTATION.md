@@ -67,11 +67,11 @@ Narrate each step out loud: say what you're clicking and why it matters.
 **f) Missed a day? (15 sec)**
 Click **"Can't study today"**: *"Life happens. It rebuilds the plan around it. And if you just don't check things off, the next time you open it, it tells you what you missed and spreads it out."*
 
-**g) Calendar, stats, export, themes (45 sec)**
+**g) Calendar, stats, export, light mode (45 sec)**
 1. **Calendar** tab: color-coded study sessions, events, deadlines, and the crunch week shaded red.
 2. **Stats** tab: streak, hours this week, planned vs. done, time per category. (A brand-new plan has little history. If you're short on time, you can do the whole demo from **Settings → Load demo** instead. It loads 2 classes, a job, basketball, personal events and 2 weeks of study history, but it replaces whatever is there.)
 3. **Settings → Download .ics**: *"Exports to Google Calendar with real times that fit around your events."*
-4. Click **☀ Light** in the corner: *"And if neon isn't your thing, there's a clean theme."* Mention that it can be **installed like an app** and works **offline**.
+4. Click **☀ Light mode** in the corner: *"There's also a light mode if you prefer it."* Mention that it can be **installed like an app** and works **offline**.
 
 ## 4. What was challenging, and how we fixed it (about 2 minutes)
 Pick 4–5 of these. Each one is a problem, then how you solved it.
@@ -86,7 +86,7 @@ Pick 4–5 of these. Each one is a problem, then how you solved it.
 3. **Events vs. deadlines.** At first everything was a "class." When we added work and sports, we realized events are different: you don't study *for* a work shift, but it takes away study time. *Fix:* we gave each person a **study window** (like 3–10pm). If an event covers half of it, you get half your hours that day. Then the timeline fits study sessions into the gaps between events.
 4. **Edge cases.** One giant 30-hour paper used up all the time, so a small homework due the same day failed too. *Fix:* when deadlines tie, the smaller task goes first, and the app tells you exactly how many hours short you are.
 5. **Time zones.** Google Calendar exports some times in UTC (the "Z" at the end). A 3pm UTC dentist appointment is 10am for us. *Fix:* we convert UTC times to local time when importing.
-6. **The site wouldn't update.** After we changed the theme, our browsers kept showing the old look, because GitHub tells browsers they can keep files for 10 minutes. *Fix:* we version the files (`style.css?v=4`) and added a service worker that always checks for the newest version first. That service worker also lets the app work offline.
+6. **The site wouldn't update.** After we changed the theme, our browsers kept showing the old look, because GitHub tells browsers they can keep files for 10 minutes. *Fix:* we version the files (`style.css?v=7`) and added a service worker that always checks for the newest version first. That service worker also lets the app work offline.
 
 ## 5. What's next + questions (about 30 seconds)
 > "If we kept going, we'd add reminders and notifications, syncing between your phone and laptop with an account, and letting the planner learn how long things actually take you. Any questions?"
